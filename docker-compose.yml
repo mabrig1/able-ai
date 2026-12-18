@@ -4,6 +4,10 @@ services:
     container_name: accessua-nigeria-app
     ports:
       - "8000:8000"
+    environment:
+      # Comma-separated list, e.g. "https://research.unn.edu.ng". "*" allows any origin.
+      ACCESSUA_CORS_ORIGINS: "*"
+      ACCESSUA_MAX_UPLOAD_MB: "15"
     volumes:
       - accessua_sqlite_data:/app/data
     restart: unless-stopped

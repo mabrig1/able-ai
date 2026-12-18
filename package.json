@@ -1,0 +1,15 @@
+{
+  "name": "accessua-nigeria",
+  "version": "3.0.0",
+  "private": true,
+  "description": "Frontend build tooling for AccessUA Nigeria (Tailwind CSS compile + vendored Chart.js)",
+  "scripts": {
+    "build:css": "tailwindcss -c tailwind.config.js -i frontend/css/tailwind.src.css -o frontend/css/app.css --minify",
+    "vendor": "node scripts/vendor.js",
+    "build": "npm run vendor && npm run build:css && python3 scripts/build_standalone.py"
+  },
+  "devDependencies": {
+    "chart.js": "4.4.1",
+    "tailwindcss": "3.4.17"
+  }
+}

@@ -1,6 +1,6 @@
 /**
  * AccessUA Nigeria REST API Client
- * Connects automatically to the FastAPI backend (/api) with graceful offline fallback.
+ * Connects to the FastAPI backend (/api) with graceful offline fallback (v3).
  */
 const API_BASE = (() => {
     if (window.location.protocol === 'file:') {
@@ -16,7 +16,8 @@ const FALLBACK_OVERVIEW = {
     status: {
         mode: 'baseline',
         record_count: 0,
-        label: 'Indicative Macro-Benchmarks (DHS / WB DDH / NBS NLSS)'
+        label: 'Indicative Macro-Benchmarks (DHS / WB DDH / NBS NLSS)',
+        identifier: 'd3'
     },
     kpis: {
         mode: 'baseline',
@@ -70,36 +71,48 @@ const FALLBACK_PRESETS = [
     { preset_key: 'lga_rural', name: 'Outlying Rural LGA Health/Civic Post', lga: 'Nsukka / Igbo-Eze Outskirts', physical: 22, assistive_tech: 8, connectivity: 18, staff_policy: 25 }
 ];
 
+const FALLBACK_CATALOG = [
+    { source: 'World Bank Disability Data Hub', access_format: 'Open CSV / API', badge_color: 'emerald', variables: ['wgss_any', 'mobile_own', 'internet_use', 'wealth_quintile'], use_case: 'Cross-country & macro benchmarking', url: 'https://disabilitydatahub.worldbank.org/' },
+    { source: 'Nigeria Interim DHS (2025-26) / DHS', access_format: 'Free Reg. (.dta/.sav)', badge_color: 'blue', variables: ['hd_seeing', 'hd_hearing', 'hv243a (mobile)', 'v171a (internet)'], use_case: 'Microdata regression & regional mapping', url: 'https://dhsprogram.com/data/' },
+    { source: 'NBS Living Standards Survey (NLSS)', access_format: 'NADA Microdata', badge_color: 'amber', variables: ['state_code (14=Enugu)', 'sector (urban/rural)', 'ict_spend'], use_case: 'Household affordability & Enugu LGA analysis', url: 'https://microdata.nigerianstat.gov.ng/' },
+    { source: 'Washington Group on Disability Statistics', access_format: 'Methodology / Syntax', badge_color: 'indigo', variables: ['WG-SS 6 domains', 'DISABILITY1-4 cut-offs', 'SPSS/Stata/SAS/R syntax'], use_case: 'Standard disability identifiers & recode syntax', url: 'https://www.washingtongroup-disability.com/' }
+];
+
 const AccessUAApi = {
     online: false,
     baseUrl: API_BASE,
 
     async request(path, options = {}) {
+        const isForm = options.body instanceof FormData;
         const res = await fetch(`${API_BASE}${path}`, {
-            headers: options.body instanceof FormData
-                ? undefined
-                : { 'Content-Type': 'application/json', ...(options.headers || {}) },
-            ...options
+            ...options,
+            headers: isForm ? undefined : { 'Content-Type': 'application/json', ...(options.headers || {}) }
         });
         if (!res.ok) {
             let errMsg = `HTTP ${res.status}`;
             try {
                 const payload = await res.json();
-                errMsg = payload.detail || payload.message || errMsg;
+                if (typeof payload.detail === 'string') errMsg = payload.detail;
+                else if (Array.isArray(payload.detail)) errMsg = payload.detail.map(d => d.msg).join('; ');
+                else if (payload.message) errMsg = payload.message;
             } catch (_) {}
             throw new Error(errMsg);
         }
         const contentType = res.headers.get('content-type') || '';
-        if (contentType.includes('application/json')) {
-            return await res.json();
-        }
-        return await res.text();
+        return contentType.includes('application/json') ? res.json() : res.text();
+    },
+
+    qs(params) {
+        const q = new URLSearchParams();
+        Object.entries(params).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') q.set(k, v); });
+        const str = q.toString();
+        return str ? `?${str}` : '';
     },
 
     async checkHealth() {
         try {
             const data = await this.request('/health');
-            this.online = data && data.status === 'ok';
+            this.online = !!data && data.status === 'ok';
             return data;
         } catch (_) {
             this.online = false;
@@ -107,9 +120,9 @@ const AccessUAApi = {
         }
     },
 
-    async getOverview() {
+    async getOverview(identifier) {
         try {
-            const data = await this.request('/analytics/overview');
+            const data = await this.request(`/analytics/overview${this.qs({ identifier })}`);
             this.online = true;
             return data;
         } catch (_) {
@@ -118,25 +131,35 @@ const AccessUAApi = {
         }
     },
 
-    async uploadMicrodataCsv(file) {
+    getDisaggregation(identifier, indicator, groupBy) {
+        return this.request(`/analytics/disaggregation${this.qs({ identifier, indicator, group_by: groupBy })}`);
+    },
+
+    async getCatalog() {
+        try {
+            const res = await this.request('/datasets/catalog');
+            return res.datasets || FALLBACK_CATALOG;
+        } catch (_) {
+            return FALLBACK_CATALOG;
+        }
+    },
+
+    uploadMicrodataCsv(file, identifier) {
         const form = new FormData();
         form.append('file', file);
-        return await this.request('/datasets/upload', { method: 'POST', body: form });
+        return this.request(`/datasets/upload${this.qs({ identifier })}`, { method: 'POST', body: form });
     },
 
-    async loadSampleMicrodata() {
-        return await this.request('/datasets/load-sample', { method: 'POST' });
+    loadSampleMicrodata(identifier) {
+        return this.request(`/datasets/load-sample${this.qs({ identifier })}`, { method: 'POST' });
     },
 
-    async resetDatasets() {
-        return await this.request('/datasets/reset', { method: 'POST' });
+    resetDatasets(identifier) {
+        return this.request(`/datasets/reset${this.qs({ identifier })}`, { method: 'POST' });
     },
 
-    async calculateParity(nonPwdRate, pwdRate) {
-        return await this.request('/analytics/parity', {
-            method: 'POST',
-            body: JSON.stringify({ non_pwd_rate: nonPwdRate, pwd_rate: pwdRate })
-        });
+    calculateParity(payload) {
+        return this.request('/analytics/parity', { method: 'POST', body: JSON.stringify(payload) });
     },
 
     async getPresets() {
@@ -148,37 +171,41 @@ const AccessUAApi = {
         }
     },
 
-    async listNotes() {
-        const res = await this.request('/notes');
+    async listNotes(q, category) {
+        const res = await this.request(`/notes${this.qs({ q, category })}`);
         return res.notes || [];
     },
 
     async createNote(payload) {
-        const res = await this.request('/notes', {
-            method: 'POST',
-            body: JSON.stringify(payload)
-        });
-        return res.note;
+        return (await this.request('/notes', { method: 'POST', body: JSON.stringify(payload) })).note;
     },
 
-    async deleteNote(noteId) {
-        return await this.request(`/notes/${noteId}`, { method: 'DELETE' });
+    async updateNote(noteId, payload) {
+        return (await this.request(`/notes/${noteId}`, { method: 'PUT', body: JSON.stringify(payload) })).note;
     },
 
-    async listAudits() {
-        const res = await this.request('/audits');
+    deleteNote(noteId) {
+        return this.request(`/notes/${noteId}`, { method: 'DELETE' });
+    },
+
+    async listAudits(q, tier) {
+        const res = await this.request(`/audits${this.qs({ q, tier })}`);
         return res.audits || [];
     },
 
-    async createAudit(payload) {
-        const res = await this.request('/audits', {
-            method: 'POST',
-            body: JSON.stringify(payload)
-        });
-        return res.audit;
+    getAuditSummary() {
+        return this.request('/audits/summary');
     },
 
-    async deleteAudit(auditId) {
-        return await this.request(`/audits/${auditId}`, { method: 'DELETE' });
+    async createAudit(payload) {
+        return (await this.request('/audits', { method: 'POST', body: JSON.stringify(payload) })).audit;
+    },
+
+    async updateAudit(auditId, payload) {
+        return (await this.request(`/audits/${auditId}`, { method: 'PUT', body: JSON.stringify(payload) })).audit;
+    },
+
+    deleteAudit(auditId) {
+        return this.request(`/audits/${auditId}`, { method: 'DELETE' });
     }
 };
