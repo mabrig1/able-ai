@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+data/accessua.db
+data/accessua.db-journal
+.pytest_cache/
+.DS_Store

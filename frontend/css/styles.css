@@ -1,0 +1,71 @@
+/* Dynamic Font Scaling via CSS Variable */
+:root {
+    --base-font-size: 16px;
+}
+html {
+    font-size: var(--base-font-size);
+}
+
+/* High Contrast Mode Overrides (WCAG AAA high-visibility yellow/cyan on black) */
+body.high-contrast {
+    background-color: #000000 !important;
+    color: #FFFF00 !important;
+}
+body.high-contrast * {
+    border-color: #FFFF00 !important;
+    box-shadow: none !important;
+}
+body.high-contrast .hc-surface {
+    background-color: #000000 !important;
+    color: #FFFF00 !important;
+}
+body.high-contrast .hc-muted {
+    color: #00FFFF !important;
+}
+body.high-contrast .hc-btn-active {
+    background-color: #FFFF00 !important;
+    color: #000000 !important;
+    font-weight: 800 !important;
+}
+body.high-contrast button:focus-visible,
+body.high-contrast a:focus-visible,
+body.high-contrast input:focus-visible,
+body.high-contrast select:focus-visible,
+body.high-contrast textarea:focus-visible {
+    outline: 4px solid #00FFFF !important;
+    outline-offset: 2px;
+}
+
+/* Standard WCAG 2.1 AA Visible Focus Ring */
+:focus-visible {
+    outline: 3px solid #059669;
+    outline-offset: 2px;
+}
+
+/* Skip Link for Screen Readers & Keyboard Navigation */
+.skip-link {
+    position: absolute;
+    top: -100px;
+    left: 1rem;
+    z-index: 100;
+    transition: top 0.2s;
+}
+.skip-link:focus {
+    top: 1rem;
+}
+
+/* Subtle Custom Scrollbar */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+::-webkit-scrollbar-thumb {
+    background: #94a3b8;
+    border-radius: 9999px;
+}
+.dark ::-webkit-scrollbar-thumb {
+    background: #475569;
+}

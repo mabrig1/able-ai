@@ -1,0 +1,12 @@
+services:
+  accessua-web:
+    build: .
+    container_name: accessua-nigeria-app
+    ports:
+      - "8000:8000"
+    volumes:
+      - accessua_sqlite_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  accessua_sqlite_data:

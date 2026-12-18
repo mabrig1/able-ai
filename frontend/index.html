@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AccessUA Nigeria: Inclusive Tech &amp; Universal Access Analytics</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            900: '#064e3b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 min-h-screen flex flex-col">
+
+    <!-- Skip to main content link for screen readers / keyboard users -->
+    <a href="#main-content" class="skip-link bg-emerald-700 text-white font-semibold px-4 py-2 rounded-lg shadow-lg">
+        Skip to main content
+    </a>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" aria-live="polite" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Accessibility Utility Bar -->
+    <div class="bg-slate-900 text-slate-100 dark:bg-slate-900 border-b border-slate-800 hc-surface text-xs">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center flex-wrap gap-2">
+                <span class="inline-flex items-center px-2 py-0.5 rounded bg-emerald-600 text-white font-semibold tracking-wide">
+                    WCAG 2.1 AA
+                </span>
+                <span id="api-status-pill" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700">
+                    <span id="api-status-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                    <span id="api-status-text">Checking API...</span>
+                </span>
+                <span class="hidden lg:inline text-slate-300 hc-muted">
+                    Shortcuts: <kbd class="px-1.5 py-0.5 bg-slate-800 border border-slate-700 rounded font-mono">1-3</kbd> Tabs &bull;
+                    <kbd class="px-1.5 py-0.5 bg-slate-800 border border-slate-700 rounded font-mono">D</kbd> Dark &bull;
+                    <kbd class="px-1.5 py-0.5 bg-slate-800 border border-slate-700 rounded font-mono">H</kbd> High Contrast
+                </span>
+            </div>
+
+            <div class="flex items-center flex-wrap gap-2">
+                <div class="flex items-center bg-slate-800 rounded-lg p-0.5 border border-slate-700" role="group" aria-label="Font size controls">
+                    <button type="button" onclick="adjustFontSize(-1)" class="px-2 py-1 hover:bg-slate-700 rounded text-slate-200 font-bold" title="Decrease font size" aria-label="Decrease font size">A-</button>
+                    <button type="button" onclick="resetFontSize()" class="px-2 py-1 hover:bg-slate-700 rounded text-slate-200 font-medium" title="Reset font size" aria-label="Reset font size">A</button>
+                    <button type="button" onclick="adjustFontSize(1)" class="px-2 py-1 hover:bg-slate-700 rounded text-slate-200 font-bold" title="Increase font size" aria-label="Increase font size">A+</button>
+                </div>
+
+                <button id="hc-toggle" type="button" onclick="toggleHighContrast()" aria-pressed="false"
+                    class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-medium flex items-center gap-1.5 transition">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v18m0-18a9 9 0 110 18 9 9 0 010-18z"></path>
+                    </svg>
+                    <span>High Contrast</span>
+                </button>
+
+                <button id="theme-toggle" type="button" onclick="toggleDarkMode()" aria-pressed="false"
+                    class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-medium flex items-center gap-1.5 transition">
+                    <svg id="theme-icon-moon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+                    </svg>
+                    <svg id="theme-icon-sun" class="w-3.5 h-3.5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                    </svg>
+                    <span id="theme-label">Dark Mode</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Header & Navigation -->
+    <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30 hc-surface shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div class="flex items-start sm:items-center gap-3.5">
+                    <div class="w-11 h-11 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                                AccessUA Nigeria
+                            </h1>
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                Nsukka / Enugu Hub
+                            </span>
+                        </div>
+                        <p class="text-sm text-slate-600 dark:text-slate-400 hc-muted mt-0.5">
+                            Inclusive Tech &amp; Universal Access Analytics &mdash; Full-Stack Research Platform
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Navigation Tabs -->
+                <nav class="flex flex-wrap gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700" role="tablist" aria-label="Dashboard sections">
+                    <button id="tab-overview" role="tab" aria-selected="true" aria-controls="panel-overview" onclick="switchTab('overview')"
+                        class="tab-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 shadow-sm hc-btn-active">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                        </svg>
+                        <span>1. Analytics</span>
+                    </button>
+                    <button id="tab-blueprint" role="tab" aria-selected="false" aria-controls="panel-blueprint" onclick="switchTab('blueprint')"
+                        class="tab-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-700/60">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+                        </svg>
+                        <span>2. Paper &amp; Data</span>
+                    </button>
+                    <button id="tab-nsukka" role="tab" aria-selected="false" aria-controls="panel-nsukka" onclick="switchTab('nsukka')"
+                        class="tab-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-700/60">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                        </svg>
+                        <span>3. Nsukka Tool</span>
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main id="main-content" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- =================================================================== -->
+        <!-- TAB 1: ANALYTICS OVERVIEW & INTERACTIVE CHARTS                      -->
+        <!-- =================================================================== -->
+        <section id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" class="space-y-6">
+
+            <!-- Active Dataset Context Banner -->
+            <div class="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 rounded-2xl p-4 sm:p-5 hc-surface flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-start gap-3">
+                    <div class="p-2 rounded-lg bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 shrink-0 mt-0.5">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                    </div>
+                    <div class="text-sm text-emerald-900 dark:text-emerald-100 hc-muted">
+                        <strong>Active Data Source:</strong>
+                        <span id="active-data-mode-label">Indicative Macro-Benchmarks (DHS / WB DDH / NBS NLSS)</span>.
+                        Upload harmonized microdata CSVs or load the bundled 150-row Nigeria microdata sample in Tab 2 to dynamically recompute all charts and KPIs.
+                    </div>
+                </div>
+                <div class="flex items-center gap-3 shrink-0">
+                    <button id="banner-reset-btn" type="button" onclick="handleResetDatasets()" class="hidden px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition">
+                        Reset to Baseline
+                    </button>
+                    <button type="button" onclick="switchTab('blueprint')" class="text-sm font-semibold text-emerald-700 dark:text-emerald-400 hover:underline flex items-center gap-1">
+                        Manage Microdata &rarr;
+                    </button>
+                </div>
+            </div>
+
+            <!-- Overview KPI Strip -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+                <article class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm hc-surface">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 hc-muted">Nigerians w/ Disabilities</h2>
+                        <span class="p-1.5 rounded-lg bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                        </span>
+                    </div>
+                    <p id="kpi-pwd-pop" class="mt-3 text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">~30.0M</p>
+                    <p id="kpi-pwd-sub" class="mt-1.5 text-xs text-slate-600 dark:text-slate-400 hc-muted">National est. across all age groups (WHO / WB)</p>
+                </article>
+
+                <article class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm hc-surface">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 hc-muted">Adult Prevalence</h2>
+                        <span class="p-1.5 rounded-lg bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-400">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        </span>
+                    </div>
+                    <p id="kpi-prevalence" class="mt-3 text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">11.4%</p>
+                    <p id="kpi-prevalence-sub" class="mt-1.5 text-xs text-slate-600 dark:text-slate-400 hc-muted">Any functional difficulty (WG-SS, 15+ yrs)</p>
+                </article>
+
+                <article class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm hc-surface">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 hc-muted">Digital Connectivity Gap</h2>
+                        <span class="p-1.5 rounded-lg bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-400">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"></path></svg>
+                        </span>
+                    </div>
+                    <p id="kpi-gap" class="mt-3 text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">-26.8%</p>
+                    <p id="kpi-gap-sub" class="mt-1.5 text-xs text-slate-600 dark:text-slate-400 hc-muted">Internet access gap (PWD vs non-PWD rural)</p>
+                </article>
+
+                <article class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm hc-surface">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 hc-muted">South-East UA Index</h2>
+                        <span class="p-1.5 rounded-lg bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-400">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg>
+                        </span>
+                    </div>
+                    <p id="kpi-se-index" class="mt-3 text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">44.2<span class="text-lg font-semibold text-slate-400">/100</span></p>
+                    <p id="kpi-se-sub" class="mt-1.5 text-xs text-slate-600 dark:text-slate-400 hc-muted">2nd highest zone, trails SW by 10.6 pts</p>
+                </article>
+            </div>
+
+            <!-- Interactive Chart 1 -->
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm hc-surface">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900 dark:text-white">
+                            ICT Access by Functional Difficulty Domain (WG-SS)
+                        </h2>
+                        <p class="text-sm text-slate-600 dark:text-slate-400 hc-muted">
+                            Comparing Mobile Phone, Internet, and Computer/AT access across Nigeria's six Washington Group domains.
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <label for="residence-filter" class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 hc-muted">Setting:</label>
+                        <select id="residence-filter" onchange="updateDomainChart()"
+                            class="px-3 py-2 rounded-lg text-sm font-medium bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white">
+                            <option value="all">National Combined</option>
+                            <option value="urban">Urban Centers</option>
+                            <option value="rural">Rural / Semi-Urban (e.g., Nsukka LGA)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="relative w-full h-72 sm:h-80">
+                    <canvas id="domainChart" aria-label="Grouped bar chart showing ICT access percentages across Seeing, Hearing, Mobility, Cognition, Communicating, and Self-care domains"></canvas>
+                </div>
+            </div>
+
+            <!-- Interactive Chart 2 & Insights Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm hc-surface">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                        <div>
+                            <h2 class="text-lg font-bold text-slate-900 dark:text-white">
+                                Geopolitical Zone Comparison: Universal Access Score
+                            </h2>
+                            <p class="text-sm text-slate-600 dark:text-slate-400 hc-muted">
+                                South-East Nigeria (Enugu, Anambra, Imo, Abia, Ebonyi) highlighted in emerald.
+                            </p>
+                        </div>
+                        <button type="button" onclick="toggleRegionalMetric()" id="regional-metric-btn"
+                            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 transition">
+                            Switch to: Assistive Tech Gap (%)
+                        </button>
+                    </div>
+                    <div class="relative w-full h-72">
+                        <canvas id="regionalChart" aria-label="Bar chart comparing Universal Access scores across Nigeria's six geopolitical zones"></canvas>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm hc-surface flex flex-col justify-between">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900 dark:text-white mb-4">
+                            Key Analytical Takeaways
+                        </h2>
+                        <ul class="space-y-4 text-sm text-slate-700 dark:text-slate-300 hc-muted">
+                            <li class="flex gap-3">
+                                <span class="w-6 h-6 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
+                                <span><strong>Severe Compounding in Rural Areas:</strong> Persons with <em>Communicating</em> and <em>Self-care</em> difficulties in rural LGAs experience the steepest drop in computer/AT access (&lt;8%).</span>
+                            </li>
+                            <li class="flex gap-3">
+                                <span class="w-6 h-6 rounded-full bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
+                                <span><strong>The Semi-Urban University Paradox:</strong> Nsukka possesses high literacy and academic infrastructure (UNN), yet last-mile power stability and assistive software licensing restrict Universal Access.</span>
+                            </li>
+                            <li class="flex gap-3">
+                                <span class="w-6 h-6 rounded-full bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">3</span>
+                                <span><strong>Mobile as Primary Gateway:</strong> Across all six zones, basic mobile ownership far outpaces internet/computer use, highlighting the need for USSD and voice-first inclusive services.</span>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="mt-6 pt-4 border-t border-slate-200 dark:border-slate-800">
+                        <button type="button" onclick="switchTab('nsukka')" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition shadow-sm">
+                            Open Nsukka Readiness Simulator &rarr;
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- TAB 2: PAPER BLUEPRINT & SECONDARY DATA EXPLORER                    -->
+        <!-- =================================================================== -->
+        <section id="panel-blueprint" role="tabpanel" aria-labelledby="tab-blueprint" class="hidden space-y-6">
+
+            <!-- Impact Factor Paper Idea Card -->
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm hc-surface">
+                <div class="flex flex-col md:flex-row md:items-start justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5">
+                    <div class="space-y-2 max-w-3xl">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-300">
+                            Q1 / Impact-Factor Journal Blueprint
+                        </span>
+                        <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug">
+                            "Digital Divide Within the Divide: Spatial and Socioeconomic Determinants of Universal Access to ICT Among Persons with Disabilities in Nigeria"
+                        </h2>
+                        <p class="text-sm text-slate-600 dark:text-slate-400 hc-muted">
+                            Target Journals: <em>Telecommunications Policy</em> &bull; <em>Information Technology for Development</em> &bull; <em>Disability and Rehabilitation: Assistive Technology</em>
+                        </p>
+                    </div>
+                    <button type="button" onclick="copyPaperAbstract()"
+                        class="shrink-0 px-4 py-2 rounded-xl bg-slate-900 dark:bg-emerald-600 text-white text-sm font-semibold hover:opacity-90 transition flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+                        Copy Concept Pitch
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mt-5">
+                    <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                        <h3 class="font-bold text-sm text-slate-900 dark:text-white mb-1.5">1. Novelty &amp; Research Gap</h3>
+                        <p class="text-xs text-slate-600 dark:text-slate-300 hc-muted leading-relaxed">
+                            Moves beyond binary disability statistics by analyzing <strong>all 6 Washington Group domains</strong> alongside urban/rural/semi-urban university-town contexts (e.g., Enugu/Nsukka) using harmonized multi-source secondary data.
+                        </p>
+                    </div>
+                    <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                        <h3 class="font-bold text-sm text-slate-900 dark:text-white mb-1.5">2. Econometric Method</h3>
+                        <p class="text-xs text-slate-600 dark:text-slate-300 hc-muted leading-relaxed">
+                            Apply <strong>Multilevel Logistic Regression</strong> (individual nested in geopolitical zone) and <strong>Oaxaca-Blinder Decomposition</strong> to quantify how much of the ICT gap is driven by wealth/education vs. disability penalty.
+                        </p>
+                    </div>
+                    <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                        <h3 class="font-bold text-sm text-slate-900 dark:text-white mb-1.5">3. Policy Contribution</h3>
+                        <p class="text-xs text-slate-600 dark:text-slate-300 hc-muted leading-relaxed">
+                            Evaluates alignment with Nigeria's <strong>Discrimination Against Persons with Disabilities (Prohibition) Act</strong> and the Universal Service Provision Fund (USPF) rural connectivity mandate.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Secondary Datasets Catalog & Live Microdata Ingestion -->
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm hc-surface space-y-5">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900 dark:text-white">Verified Secondary Datasets &amp; Live Microdata Ingestion</h2>
+                        <p class="text-sm text-slate-600 dark:text-slate-400 hc-muted">Download the CSV merge template, upload your harmonized microdata CSV, or test with the bundled 150-row Nigeria sample.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <button type="button" onclick="downloadCSVTemplate()"
+                            class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 shadow-sm">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                            CSV Template
+                        </button>
+
+                        <label class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 shadow-sm cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                            <span>Upload CSV</span>
+                            <input type="file" accept=".csv" class="hidden" onchange="handleMicrodataUpload(event)">
+                        </label>
+
+                        <button type="button" onclick="handleLoadSampleMicrodata()"
+                            class="px-3.5 py-2 rounded-xl bg-slate-800 dark:bg-slate-700 hover:opacity-90 text-white text-xs sm:text-sm font-semibold transition">
+                            Load 150-Row Sample
+                        </button>
+
+                        <button type="button" onclick="handleResetDatasets()"
+                            class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600 text-xs sm:text-sm font-semibold transition">
+                            Reset Baseline
+                        </button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="border-b border-slate-200 dark:border-slate-800 text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 hc-muted">
+                                <th class="py-3 pr-4 font-bold">Dataset Source</th>
+                                <th class="py-3 px-4 font-bold">Access / Format</th>
+                                <th class="py-3 px-4 font-bold">Core Disability &amp; ICT Variables</th>
+                                <th class="py-3 pl-4 font-bold">Best Use Case</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+                            <tr>
+                                <td class="py-3.5 pr-4 font-semibold text-slate-900 dark:text-white">World Bank Disability Data Hub</td>
+                                <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300 text-xs font-medium">Open CSV / API</span></td>
+                                <td class="py-3.5 px-4 text-slate-600 dark:text-slate-300 hc-muted"><code>wgss_any</code>, <code>mobile_own</code>, <code>internet_use</code>, <code>wealth_quintile</code></td>
+                                <td class="py-3.5 pl-4 text-slate-600 dark:text-slate-300 hc-muted">Cross-country &amp; macro benchmarking</td>
+                            </tr>
+                            <tr>
+                                <td class="py-3.5 pr-4 font-semibold text-slate-900 dark:text-white">Nigeria Interim DHS (2025-26) / DHS</td>
+                                <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded bg-blue-100 dark:bg-blue-900/40 text-blue-800 dark:text-blue-300 text-xs font-medium">Free Reg. (.dta/.sav)</span></td>
+                                <td class="py-3.5 px-4 text-slate-600 dark:text-slate-300 hc-muted"><code>hd_seeing</code>, <code>hd_hearing</code>, <code>hv243a</code> (mobile), <code>v171a</code> (internet)</td>
+                                <td class="py-3.5 pl-4 text-slate-600 dark:text-slate-300 hc-muted">Microdata regression &amp; regional mapping</td>
+                            </tr>
+                            <tr>
+                                <td class="py-3.5 pr-4 font-semibold text-slate-900 dark:text-white">NBS Living Standards Survey (NLSS)</td>
+                                <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 text-xs font-medium">NADA Microdata</span></td>
+                                <td class="py-3.5 px-4 text-slate-600 dark:text-slate-300 hc-muted"><code>state_code</code> (14=Enugu), <code>sector</code> (urban/rural), <code>ict_spend</code></td>
+                                <td class="py-3.5 pl-4 text-slate-600 dark:text-slate-300 hc-muted">Household affordability &amp; Enugu LGA analysis</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Research Gap Calculator & Full-Stack Notes Manager -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm hc-surface">
+                    <h2 class="text-lg font-bold text-slate-900 dark:text-white mb-1">Parity &amp; Digital Gap Calculator</h2>
+                    <p class="text-xs text-slate-600 dark:text-slate-400 hc-muted mb-4">Compute absolute percentage-point gap, Digital Parity Index (DPI), and Odds Ratio from your regression tables.</p>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="calc-nonpwd" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Non-PWD Access Rate (%)</label>
+                            <input id="calc-nonpwd" type="number" min="0" max="100" step="0.1" value="58.4" oninput="calculateGap()"
+                                class="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-mono text-sm">
+                        </div>
+                        <div>
+                            <label for="calc-pwd" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">PWD Access Rate (%)</label>
+                            <input id="calc-pwd" type="number" min="0" max="100" step="0.1" value="31.6" oninput="calculateGap()"
+                                class="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-mono text-sm">
+                        </div>
+                    </div>
+
+                    <div class="mt-5 grid grid-cols-3 gap-3">
+                        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 hc-muted">Absolute Gap</span>
+                            <p id="gap-result-abs" class="text-xl sm:text-2xl font-extrabold text-amber-600 dark:text-amber-400 mt-0.5">-26.8 pp</p>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 hc-muted">Parity Index (DPI)</span>
+                            <p id="gap-result-dpi" class="text-xl sm:text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5">0.54</p>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 hc-muted">Odds Ratio</span>
+                            <p id="gap-result-or" class="text-xl sm:text-2xl font-extrabold text-blue-600 dark:text-blue-400 mt-0.5">0.33</p>
+                        </div>
+                    </div>
+                    <p id="gap-interpretation" class="mt-4 text-xs text-slate-600 dark:text-slate-300 hc-muted bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl border border-slate-200 dark:border-slate-700">
+                        Severe structural digital divide; urgent USPF &amp; National Disability Act intervention indicated.
+                    </p>
+                </div>
+
+                <!-- Persistent Research Notes & Hypotheses (Database CRUD) -->
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm hc-surface flex flex-col gap-4">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-lg font-bold text-slate-900 dark:text-white">Research Notes &amp; Hypotheses</h2>
+                        <span id="note-status" class="text-xs text-slate-400">SQLite Backed</span>
+                    </div>
+
+                    <form onsubmit="handleSaveNote(event)" class="space-y-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                            <input id="note-title" type="text" required placeholder="Note title (e.g., NLSS Enugu Recode)"
+                                class="sm:col-span-2 px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm">
+                            <select id="note-category" aria-label="Note category"
+                                class="px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-medium">
+                                <option value="Stata/R Syntax">Stata/R Syntax</option>
+                                <option value="Hypothesis">Hypothesis</option>
+                                <option value="Fieldwork">Fieldwork</option>
+                                <option value="Policy">Policy</option>
+                            </select>
+                        </div>
+                        <textarea id="research-notes" rows="3" required
+                            placeholder="Jot down variable recodes, Oaxaca-Blinder syntax notes, or Nsukka fieldwork observations..."
+                            class="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm leading-relaxed resize-y"></textarea>
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold transition">
+                            + Save Note to Repository
+                        </button>
+                    </form>
+
+                    <div id="saved-notes-list" class="space-y-2.5 max-h-60 overflow-y-auto pr-1"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- TAB 3: NSUKKA / ENUGU UNIVERSAL ACCESS CONTEXTUALIZER               -->
+        <!-- =================================================================== -->
+        <section id="panel-nsukka" role="tabpanel" aria-labelledby="tab-nsukka" class="hidden space-y-6">
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Controls Column -->
+                <div class="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm hc-surface space-y-5">
+                    <div>
+                        <h2 class="text-xl font-extrabold text-slate-900 dark:text-white">Nsukka / Enugu Universal Access Readiness Simulator</h2>
+                        <p class="text-sm text-slate-600 dark:text-slate-400 hc-muted mt-1">
+                            Model local institutional readiness scores across semi-urban and campus hubs in Nsukka LGA, and save verified audits to the SQLite database.
+                        </p>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="center-preset" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Load Reference Preset</label>
+                            <select id="center-preset" onchange="loadCenterPreset()"
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm font-semibold">
+                            </select>
+                        </div>
+                        <div>
+                            <label for="audit-facility-name" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Audited Facility Name</label>
+                            <input id="audit-facility-name" type="text"
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm font-medium">
+                        </div>
+                        <div>
+                            <label for="audit-lga" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">LGA / Campus Zone</label>
+                            <input id="audit-lga" type="text" value="Nsukka LGA, Enugu"
+                                class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm">
+                        </div>
+                        <div>
+                            <label for="audit-auditor" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Auditor / Team</label>
+                            <input id="audit-auditor" type="text" value="UNN Inclusive Tech Lab"
+                                class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm">
+                        </div>
+                    </div>
+
+                    <div class="space-y-4 pt-2">
+                        <div>
+                            <div class="flex justify-between text-sm font-semibold mb-1">
+                                <label for="slider-physical">Physical Accessibility (Ramps, Tactile Paving, Seating)</label>
+                                <span id="val-physical" class="font-mono text-emerald-700 dark:text-emerald-400">68%</span>
+                            </div>
+                            <input id="slider-physical" type="range" min="0" max="100" value="68" oninput="updateSimulator()" class="w-full accent-emerald-600 h-2 bg-slate-200 dark:bg-slate-700 rounded-lg cursor-pointer">
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between text-sm font-semibold mb-1">
+                                <label for="slider-at">Assistive Technology (Screen Readers, Braille, Captions)</label>
+                                <span id="val-at" class="font-mono text-emerald-700 dark:text-emerald-400">42%</span>
+                            </div>
+                            <input id="slider-at" type="range" min="0" max="100" value="42" oninput="updateSimulator()" class="w-full accent-emerald-600 h-2 bg-slate-200 dark:bg-slate-700 rounded-lg cursor-pointer">
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between text-sm font-semibold mb-1">
+                                <label for="slider-connectivity">Internet Reliability &amp; Power Backup (Solar/Inverter)</label>
+                                <span id="val-connectivity" class="font-mono text-emerald-700 dark:text-emerald-400">55%</span>
+                            </div>
+                            <input id="slider-connectivity" type="range" min="0" max="100" value="55" oninput="updateSimulator()" class="w-full accent-emerald-600 h-2 bg-slate-200 dark:bg-slate-700 rounded-lg cursor-pointer">
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between text-sm font-semibold mb-1">
+                                <label for="slider-staff">Staff Training &amp; Inclusive Policy Enforcement</label>
+                                <span id="val-staff" class="font-mono text-emerald-700 dark:text-emerald-400">48%</span>
+                            </div>
+                            <input id="slider-staff" type="range" min="0" max="100" value="48" oninput="updateSimulator()" class="w-full accent-emerald-600 h-2 bg-slate-200 dark:bg-slate-700 rounded-lg cursor-pointer">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="audit-notes" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Field Observation Notes (Optional)</label>
+                        <input id="audit-notes" type="text" placeholder="e.g., Inverter operational, 3 NVDA stations active on ground floor..."
+                            class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm">
+                    </div>
+                </div>
+
+                <!-- Score Summary Column -->
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm hc-surface flex flex-col justify-between">
+                    <div class="text-center">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 hc-muted">Composite UA Readiness</span>
+                        <div class="mt-4 flex items-baseline justify-center gap-1">
+                            <span id="sim-total-score" class="text-6xl font-extrabold text-emerald-600 dark:text-emerald-400 tracking-tight">53</span>
+                            <span class="text-xl font-bold text-slate-400">/100</span>
+                        </div>
+                        <p id="sim-tier-badge" class="mt-3 inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">
+                            Moderate Readiness &mdash; Targeted Upgrades Needed
+                        </p>
+
+                        <div class="mt-6 text-left bg-slate-50 dark:bg-slate-800/70 rounded-xl p-4 border border-slate-200 dark:border-slate-700 text-xs space-y-2">
+                            <p class="font-bold text-slate-900 dark:text-white">Priority Action Item:</p>
+                            <p id="sim-recommendation" class="text-slate-600 dark:text-slate-300 hc-muted leading-relaxed">
+                                Prioritize assistive technology licensing (NVDA/JAWS training stations) to close the gap with physical access.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 space-y-2.5">
+                        <button type="button" onclick="handleSaveFacilityAudit()"
+                            class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition flex items-center justify-center gap-2 shadow-sm">
+                            Save Audit to Database
+                        </button>
+                        <button type="button" onclick="exportNsukkaReport()"
+                            class="w-full py-2.5 px-4 rounded-xl bg-slate-900 dark:bg-slate-800 hover:opacity-90 text-white font-semibold text-sm transition flex items-center justify-center gap-2 shadow-sm">
+                            Export Current Report (.txt)
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Saved Facility Audits History Table -->
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm hc-surface">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900 dark:text-white">Recorded Nsukka / Enugu Facility Audits</h3>
+                        <p class="text-xs text-slate-600 dark:text-slate-400 hc-muted">Persisted audit log with individual report downloads and bulk CSV export.</p>
+                    </div>
+                    <button type="button" onclick="exportAllAuditsCsv()"
+                        class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-xs font-semibold transition">
+                        Export Audit Log (.csv)
+                    </button>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="border-b border-slate-200 dark:border-slate-800 text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 hc-muted">
+                                <th class="py-2.5 pr-3 font-bold">Facility &amp; Auditor</th>
+                                <th class="py-2.5 px-3 font-bold">Pillars (Phys / AT / Conn / Staff)</th>
+                                <th class="py-2.5 px-3 font-bold">Score</th>
+                                <th class="py-2.5 px-3 font-bold">Readiness Tier</th>
+                                <th class="py-2.5 pl-3 text-right font-bold">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="audits-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 hc-surface mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 hc-muted">
+            <p>AccessUA Nigeria &bull; Inclusive Research Workspace built for Nsukka, Enugu State</p>
+            <p>WCAG 2.1 AA Universal Design Modeling &bull; FastAPI + SQLite Full-Stack Edition</p>
+        </div>
+    </footer>
+
+    <script src="js/api.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
