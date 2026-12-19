@@ -2,7 +2,10 @@ __pycache__/
 *.py[cod]
 .venv/
 venv/
+node_modules/
 data/accessua.db
 data/accessua.db-journal
+data/accessua.db-wal
+data/accessua.db-shm
 .pytest_cache/
 .DS_Store

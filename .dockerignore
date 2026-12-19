@@ -1,0 +1,9 @@
+.git
+.github
+.venv
+venv
+node_modules
+dist
+data/accessua.db*
+**/__pycache__
+.pytest_cache

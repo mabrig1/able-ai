@@ -64,6 +64,7 @@ DATASET_CATALOG = [
         "badge_color": "emerald",
         "variables": ["wgss_any", "mobile_own", "internet_use", "wealth_quintile"],
         "use_case": "Cross-country & macro benchmarking",
+        "url": "https://disabilitydatahub.worldbank.org/",
     },
     {
         "source": "Nigeria Interim DHS (2025-26) / DHS",
@@ -71,6 +72,7 @@ DATASET_CATALOG = [
         "badge_color": "blue",
         "variables": ["hd_seeing", "hd_hearing", "hv243a (mobile)", "v171a (internet)"],
         "use_case": "Microdata regression & regional mapping",
+        "url": "https://dhsprogram.com/data/",
     },
     {
         "source": "NBS Living Standards Survey (NLSS)",
@@ -78,6 +80,15 @@ DATASET_CATALOG = [
         "badge_color": "amber",
         "variables": ["state_code (14=Enugu)", "sector (urban/rural)", "ict_spend"],
         "use_case": "Household affordability & Enugu LGA analysis",
+        "url": "https://microdata.nigerianstat.gov.ng/",
+    },
+    {
+        "source": "Washington Group on Disability Statistics",
+        "access_format": "Methodology / Syntax",
+        "badge_color": "indigo",
+        "variables": ["WG-SS 6 domains", "DISABILITY1-4 cut-offs", "SPSS/Stata/SAS/R syntax"],
+        "use_case": "Standard disability identifiers & recode syntax",
+        "url": "https://www.washingtongroup-disability.com/",
     },
 ]
 

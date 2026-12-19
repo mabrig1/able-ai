@@ -4,12 +4,19 @@ from typing import Any, Dict, List, Optional
 from backend.database import get_connection
 
 
-def list_notes() -> List[Dict[str, Any]]:
+def list_notes(search: str = "", category: str = "") -> List[Dict[str, Any]]:
+    sql = "SELECT * FROM research_notes WHERE 1=1"
+    params: List[Any] = []
+    if search:
+        like = f"%{search.strip()}%"
+        sql += " AND (title LIKE ? OR content LIKE ?)"
+        params += [like, like]
+    if category:
+        sql += " AND category = ?"
+        params.append(category)
+    sql += " ORDER BY updated_at DESC, id DESC"
     with get_connection() as conn:
-        rows = conn.execute(
-            "SELECT * FROM research_notes ORDER BY updated_at DESC, id DESC"
-        ).fetchall()
-        return [dict(r) for r in rows]
+        return [dict(r) for r in conn.execute(sql, params).fetchall()]
 
 
 def get_note(note_id: int) -> Optional[Dict[str, Any]]:
